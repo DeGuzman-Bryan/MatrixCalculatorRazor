@@ -1,0 +1,217 @@
+﻿@page
+@model DeterminantCalculatorRazor.Pages.LessonMaterialsModel
+@{
+    ViewData["Title"] = "Lesson Materials";
+}
+
+<style>
+    body {
+        font-family: 'Poppins', sans-serif;
+        color: #333;
+    }
+
+    .lesson-container {
+        background-color: rgba(255, 255, 255, 0.96);
+        padding: 30px;
+        border-radius: 20px;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+        margin-bottom: 50px;
+    }
+
+    h1 {
+        text-align: center;
+        font-weight: 700;
+        color: #2a2a2a;
+        margin-bottom: 30px;
+    }
+
+    h2 {
+        color: #2c7a2c;
+        font-weight: 600;
+        margin-top: 35px;
+        border-left: 5px solid #9be39b;
+        padding-left: 10px;
+    }
+
+    .panda {
+        font-size: 1.8rem;
+        margin-right: 8px;
+    }
+
+    p {
+        text-align: justify;
+        line-height: 1.7;
+        margin-bottom: 10px;
+    }
+
+    ul {
+        margin-left: 25px;
+        line-height: 1.6;
+    }
+
+    .example {
+        background-color: #f3fff3;
+        border-left: 6px solid #9be39b;
+        padding: 12px 15px;
+        margin-top: 10px;
+        border-radius: 8px;
+        font-size: 0.95rem;
+    }
+
+    .funfact {
+        background-color: #fff3d9;
+        border-left: 6px solid #ffc107;
+        padding: 10px 15px;
+        border-radius: 8px;
+        margin-top: 12px;
+        font-style: italic;
+    }
+
+    .divider {
+        border-top: 2px dashed #9be39b;
+        margin: 25px 0;
+    }
+</style>
+
+<div class="lesson-container">
+    <h1><span class="panda">🐼</span>Lesson Materials</h1>
+
+    <p>
+        Welcome to the <strong>PandaCalc Learning Zone!</strong> 🐼 This section is designed to help students fully understand
+        <em>Matrix Algebra</em> topics — from basic operations to solving systems of equations using determinants.
+        Each concept is carefully explained with examples, fun facts, and notes to make learning enjoyable and meaningful.
+    </p>
+
+    <div class="divider"></div>
+
+    <h2>1️⃣ Determinants</h2>
+    <p>
+        The <strong>determinant</strong> of a square matrix is a special number that represents how the matrix
+        transforms space. It can tell us if a matrix is invertible (if its determinant ≠ 0) or singular (if it’s 0).
+    </p>
+
+    <p>For a 2×2 matrix:</p>
+    <div class="example">
+        If A = [ [a, b], [c, d] ], then det(A) = ad − bc.
+    </div>
+
+    <p>For a 3×3 matrix:</p>
+    <div class="example">
+        If A =
+        <br>[ [a, b, c], <br>[d, e, f], <br>[g, h, i] ],
+        <br>then det(A) = a(ei − fh) − b(di − fg) + c(dh − eg)
+    </div>
+
+    <p>
+        The determinant helps in finding the inverse of matrices, understanding geometric scaling, and solving equations using Cramer’s Rule.
+    </p>
+    <div class="funfact">🐼 Fun Fact: The determinant can be thought of as the "volume scaling factor" when the matrix acts on a geometric shape!</div>
+
+    <div class="divider"></div>
+
+    <h2>2️⃣ Matrix Addition and Subtraction</h2>
+    <p>
+        Matrices can only be added or subtracted if they have the same dimensions. You simply add or subtract corresponding elements.
+    </p>
+
+    <div class="example">
+        Example:
+        <br>[ [1, 2], [3, 4] ] + [ [5, 6], [7, 8] ] = [ [6, 8], [10, 12] ]
+    </div>
+
+    <ul>
+        <li><strong>Addition:</strong> Add each element at the same position.</li>
+        <li><strong>Subtraction:</strong> Subtract each element at the same position.</li>
+    </ul>
+
+    <div class="funfact">🐼 Panda Tip: Always check if both matrices are of the same size before you start adding or subtracting them!</div>
+
+    <div class="divider"></div>
+
+    <h2>3️⃣ Matrix Multiplication</h2>
+    <p>
+        Multiplication of matrices is not done element by element. It’s done by taking the **dot product** of rows and columns.
+    </p>
+    <p>
+        Rule: If A is an m×n matrix and B is an n×p matrix, then their product AB will be an m×p matrix.
+    </p>
+
+    <div class="example">
+        Example:
+        <br>[ [1, 2], [3, 4] ] × [ [2, 0], [1, 2] ] = [ [4, 4], [10, 8] ]
+    </div>
+
+    <div class="funfact">🐼 Panda Reminder: Matrix multiplication is NOT commutative! AB ≠ BA in most cases.</div>
+
+    <div class="divider"></div>
+
+    <h2>4️⃣ Inverse of a Matrix</h2>
+    <p>
+        The inverse of a matrix, denoted as A⁻¹, is a matrix that, when multiplied by A, gives the identity matrix (I).
+        A matrix has an inverse only if its determinant is not zero.
+    </p>
+
+    <div class="example">
+        For a 2×2 matrix A = [ [a, b], [c, d] ],
+        A⁻¹ = (1/det(A)) × [ [d, -b], [-c, a] ]
+    </div>
+
+    <ul>
+        <li>If det(A) = 0, the matrix is <em>non-invertible</em> or <em>singular</em>.</li>
+        <li>Inverses are used to solve systems of linear equations and in transformations.</li>
+    </ul>
+
+    <div class="funfact">🐼 Panda Tip: Think of the inverse matrix as an "undo" button that reverses the effect of matrix A!</div>
+
+    <div class="divider"></div>
+
+    <h2>5️⃣ Cramer’s Rule</h2>
+    <p>
+        <strong>Cramer’s Rule</strong> provides a straightforward method for solving systems of linear equations using determinants.
+        It applies only when the number of equations equals the number of unknowns and the determinant of the coefficient matrix is nonzero.
+    </p>
+
+    <div class="example">
+        For a 2×2 system:
+        a₁x + b₁y = c₁
+        a₂x + b₂y = c₂
+        <br><br>
+        D = |a₁ b₁; a₂ b₂|
+        Dx = |c₁ b₁; c₂ b₂|
+        Dy = |a₁ c₁; a₂ c₂|
+        <br><br>
+        Then, x = Dx / D and y = Dy / D
+    </div>
+
+    <div class="funfact">🐼 Fun Fact: Cramer’s Rule may seem old-school, but it’s still used in computer algorithms for small systems!</div>
+
+    <div class="divider"></div>
+
+    <h2>6️⃣ Row Echelon Form (REF) & Reduced Row Echelon Form (RREF)</h2>
+    <p>
+        The <strong>Row Echelon Form (REF)</strong> and <strong>Reduced Row Echelon Form (RREF)</strong> are matrix forms used to simplify solving systems of linear equations.
+    </p>
+
+    <ul>
+        <li><strong>REF:</strong> All nonzero rows are above rows of all zeros, and leading entries (pivots) move to the right as you go down.</li>
+        <li><strong>RREF:</strong> Each pivot is 1 and is the only nonzero entry in its column.</li>
+    </ul>
+
+    <div class="example">
+        Example (RREF):
+        [ [1, 0, 2], [0, 1, -3] ]
+    </div>
+
+    <p>
+        These forms make it easier to find the solution of systems through <em>Gaussian Elimination</em> or <em>Gauss-Jordan Elimination</em>.
+    </p>
+
+    <div class="funfact">🐼 Panda Reminder: REF and RREF help pandas (and humans) simplify big equations into bite-sized steps!</div>
+
+    <div class="divider"></div>
+
+    <p>
+        🎓 Congratulations! You’ve now completed the matrix and determinant lessons.
+        Always remember — math doesn’t have to be boring when you have a panda to guide you! 🐼💚
+    </p>
+</div>

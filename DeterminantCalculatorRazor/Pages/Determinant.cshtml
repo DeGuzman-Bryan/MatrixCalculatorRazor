@@ -1,0 +1,325 @@
+﻿@page
+@model DeterminantCalculatorRazor.Pages.DeterminantModel
+@{
+    ViewData["Title"] = "🐼 Matrix Calculator";
+}
+
+<style>
+    body {
+        background: linear-gradient(to bottom right, #e6f7e6, #fff);
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .page-header {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+
+    .panda-img {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        border: 3px solid #a1d6a1;
+        margin: 0 auto 10px auto;
+        display: block;
+        background-color: white;
+    }
+
+    h2#topic-title {
+        color: #2b6e2b;
+        font-weight: 700;
+    }
+
+    p.text-muted {
+        color: #444;
+        font-style: italic;
+    }
+
+    .form-card {
+        background-color: #fff;
+        border: 3px solid #a1d6a1;
+        border-radius: 20px;
+        padding: 25px;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        max-width: 950px;
+        margin: 0 auto 30px auto;
+    }
+
+    label {
+        font-weight: 600;
+        display: block;
+        margin-top: 10px;
+    }
+
+    input[type="number"], select {
+        border: 2px solid #76b276;
+        border-radius: 10px;
+        padding: 5px;
+        background-color: #f6fff6;
+        text-align: center;
+    }
+
+    button.panda-btn {
+        background-color: #76b276;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 18px;
+        margin-top: 10px;
+        cursor: pointer;
+        font-weight: 700;
+    }
+
+        button.panda-btn:hover {
+            background-color: #5a9b5a;
+        }
+
+    #matrix-container {
+        margin-top: 20px;
+    }
+
+    .matrix-box {
+        border: 2px dashed #9bd69b;
+        border-radius: 10px;
+        background: linear-gradient(180deg, #fbfff9, #f1fff3);
+        padding: 10px;
+        display: inline-block;
+        margin: 10px;
+    }
+
+    table.matrix-table {
+        border-collapse: collapse;
+        margin: auto;
+    }
+
+        table.matrix-table td, table.matrix-table th {
+            border: 1px solid #cfe8cf;
+            padding: 4px;
+            text-align: center;
+        }
+
+    thead th {
+        background-color: #dff6df;
+        font-weight: 700;
+        color: #2b6e2b;
+    }
+
+    #result-section {
+        margin-top: 30px;
+        background-color: #fff;
+        border: 3px solid #a1d6a1;
+        border-radius: 15px;
+        padding: 20px;
+        max-width: 850px;
+        margin-left: auto;
+        margin-right: auto;
+        box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+        text-align: center;
+    }
+</style>
+
+<div class="page-header">
+    <img class="panda-img" src="https://media.istockphoto.com/id/1005372264/vector/panda-logo.jpg?s=612x612&w=0&k=20&c=smibhvE0ire2vSZa4k31WYn8_B53pThHmMCZmt3BVuw=" alt="Panda" />
+    <h2 id="topic-title">Matrix Calculator</h2>
+    <p class="text-muted">Do math the panda way — peaceful, balanced, and accurate.</p>
+</div>
+
+<div class="form-card">
+    <form method="post" asp-page-handler="Calculate" id="det-form">
+        <label>
+            Matrix size (n):
+            <input type="number" id="size" name="Size" min="1" value="@Model.Size" />
+        </label>
+
+        <label>
+            Operation:
+            <select name="Operation" id="operation">
+                <option value="Determinant">Determinant</option>
+                <option value="Inverse">Inverse</option>
+                <option value="CramersRule">Cramer's Rule</option>
+                <option value="Add">Addition</option>
+                <option value="Subtract">Subtraction</option>
+                <option value="Multiply">Multiplication</option>
+            </select>
+        </label>
+
+        <button type="button" id="gen" class="panda-btn">Generate Matrices 🐾</button>
+
+        <div id="matrix-container"></div>
+
+        <input type="hidden" id="MatrixJson" name="MatrixJson" />
+        <div style="text-align:center;">
+            <button type="submit" class="panda-btn">Calculate 🧮</button>
+        </div>
+    </form>
+</div>
+
+@if (Model.ResultSet)
+{
+    <div id="result-section">
+        <img class="panda-img" src="https://media.istockphoto.com/id/1005372264/vector/panda-logo.jpg?s=612x612&w=0&k=20&c=smibhvE0ire2vSZa4k31WYn8_B53pThHmMCZmt3BVuw=" alt="Result Panda" />
+        @if (Model.Operation == "CramersRule")
+        {
+            <strong>Result (Cramer's Rule):</strong>
+            <div style="margin-top:8px;">@Html.Raw(Model.ResultMessageHtml)</div>
+        }
+        else if (Model.Operation == "Determinant")
+        {
+            <strong>Determinant:</strong> @Model.Result
+        }
+        else if (Model.Operation == "Inverse")
+        {
+            if (Model.InverseMatrix == null)
+            {
+                <strong>Matrix has no inverse (determinant = 0)</strong>
+            }
+            else
+            {
+                <strong>Inverse Matrix:</strong>
+                <table border="1" cellpadding="5" style="margin-top:10px; margin-left:auto; margin-right:auto;">
+                    @for (int i = 0; i < Model.Size; i++)
+                    {
+                        <tr>
+                            @for (int j = 0; j < Model.Size; j++)
+                            {
+                                <td>@Model.InverseMatrix[i, j].ToString("0.###")</td>
+                            }
+                        </tr>
+                    }
+                </table>
+            }
+        }
+        else if (Model.Operation == "Add" || Model.Operation == "Subtract" || Model.Operation == "Multiply")
+        {
+            if (Model.ResultMatrix == null)
+            {
+                <strong>Result matrix not available</strong>
+            }
+            else
+            {
+                <strong>Result Matrix:</strong>
+                <table border="1" cellpadding="5" style="margin-top:10px; margin-left:auto; margin-right:auto;">
+                    @for (int i = 0; i < Model.ResultMatrix.GetLength(0); i++)
+                    {
+                        <tr>
+                            @for (int j = 0; j < Model.ResultMatrix.GetLength(1); j++)
+                            {
+                                <td>@Model.ResultMatrix[i, j].ToString("0.###")</td>
+                            }
+                        </tr>
+                    }
+                </table>
+            }
+        }
+    </div>
+}
+
+<script>
+    document.getElementById('gen').addEventListener('click', function () {
+        const n = parseInt(document.getElementById('size').value);
+        const container = document.getElementById('matrix-container');
+        const operation = document.getElementById('operation').value;
+        container.innerHTML = '';
+
+        if (!n || n <= 0) return;
+
+        function makeMatrixBox(title, rows, cols, includeB = false, showGuide = false) {
+            const box = document.createElement('div');
+            box.className = 'matrix-box';
+            const titleEl = document.createElement('h4');
+            titleEl.textContent = title;
+            titleEl.style.textAlign = 'center';
+            box.appendChild(titleEl);
+
+            const table = document.createElement('table');
+            table.className = 'matrix-table';
+
+            if (showGuide) {
+                const thead = document.createElement('thead');
+                const guideRow = document.createElement('tr');
+                for (let j = 0; j < cols; j++) {
+                    const th = document.createElement('th');
+                    th.textContent = `x${j + 1}`;
+                    guideRow.appendChild(th);
+                }
+                const thB = document.createElement('th');
+                thB.textContent = 'b';
+                guideRow.appendChild(thB);
+                thead.appendChild(guideRow);
+                table.appendChild(thead);
+            }
+
+            const tbody = document.createElement('tbody');
+            for (let i = 0; i < rows; i++) {
+                const tr = document.createElement('tr');
+                for (let j = 0; j < cols + (includeB ? 1 : 0); j++) {
+                    const td = document.createElement('td');
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.step = 'any';
+                    input.style.width = '60px';
+                    input.name = `${title}_${i}_${j}`;
+                    td.appendChild(input);
+                    tr.appendChild(td);
+                }
+                tbody.appendChild(tr);
+            }
+            table.appendChild(tbody);
+
+            box.appendChild(table);
+            return box;
+        }
+
+        if (operation === "CramersRule") {
+            container.appendChild(makeMatrixBox('CramerMatrix', n, n, true, true));
+        } else if (["Add", "Subtract", "Multiply"].includes(operation)) {
+            container.appendChild(makeMatrixBox('A', n, n));
+            container.appendChild(makeMatrixBox('B', n, n));
+        } else {
+            container.appendChild(makeMatrixBox('Matrix', n, n));
+        }
+    });
+
+    document.getElementById('det-form').addEventListener('submit', function () {
+        const n = parseInt(document.getElementById('size').value);
+        const operation = document.getElementById('operation').value;
+        let matrixData = {};
+
+        if (["Add", "Subtract", "Multiply"].includes(operation)) {
+            const A = [], B = [];
+            for (let i = 0; i < n; i++) {
+                const rowA = [], rowB = [];
+                for (let j = 0; j < n; j++) {
+                    rowA.push(parseFloat(document.querySelector(`input[name="A_${i}_${j}"]`)?.value) || 0);
+                    rowB.push(parseFloat(document.querySelector(`input[name="B_${i}_${j}"]`)?.value) || 0);
+                }
+                A.push(rowA);
+                B.push(rowB);
+            }
+            matrixData = { A, B };
+        } else if (operation === "CramersRule") {
+            const A = [], B = [];
+            for (let i = 0; i < n; i++) {
+                const row = [];
+                for (let j = 0; j < n; j++) {
+                    row.push(parseFloat(document.querySelector(`input[name="CramerMatrix_${i}_${j}"]`)?.value) || 0);
+                }
+                A.push(row);
+                B.push(parseFloat(document.querySelector(`input[name="CramerMatrix_${i}_${n}"]`)?.value) || 0);
+            }
+            matrixData = { A, B };
+        } else {
+            const matrix = [];
+            for (let i = 0; i < n; i++) {
+                const row = [];
+                for (let j = 0; j < n; j++) {
+                    row.push(parseFloat(document.querySelector(`input[name="Matrix_${i}_${j}"]`)?.value) || 0);
+                }
+                matrix.push(row);
+            }
+            matrixData = matrix;
+        }
+
+        document.getElementById('MatrixJson').value = JSON.stringify(matrixData);
+    });
+</script>

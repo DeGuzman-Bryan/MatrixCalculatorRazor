@@ -1,0 +1,97 @@
+﻿@page
+@model DeterminantCalculatorRazor.Pages.TutorialsModel
+@{
+    ViewData["Title"] = "Tutorials";
+}
+
+<style>
+    .tutorial-section {
+        margin-bottom: 40px;
+        padding: 20px;
+        background-color: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .tutorial-header {
+        font-size: 1.8rem;
+        font-weight: 600;
+        color: #2a2a2a;
+        margin-bottom: 12px;
+    }
+
+    .video-wrapper {
+        position: relative;
+        padding-bottom: 56.25%;
+        height: 0;
+        overflow: hidden;
+        border-radius: 8px;
+        margin-bottom: 16px;
+    }
+
+        .video-wrapper iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+    .panda-emoji {
+        font-size: 1.4rem;
+        margin-right: 8px;
+    }
+</style>
+
+<h1 class="tutorial-header"><span class="panda-emoji">🐼</span>Tutorials</h1>
+
+<p>Welcome to the Tutorials section — here you’ll find interactive videos to help you master matrices, determinants, inverses, and more. Dive in and enjoy your learning journey!</p>
+
+<div class="tutorial-section">
+    <h2>1. Determinants</h2>
+    <div class="video-wrapper">
+        <iframe src="https://www.youtube.com/embed/3ROzG6n4yMc" frameborder="0" allowfullscreen></iframe>
+    </div>
+    <div class="video-wrapper">
+        <iframe src="https://www.youtube.com/embed/Ip3X9LOh2dk" frameborder="0" allowfullscreen></iframe>
+    </div>
+</div>
+
+<div class="tutorial-section">
+    <h2>2. Matrix Addition, Subtraction & Multiplication</h2>
+    <div class="video-wrapper">
+        <iframe src="https://www.youtube.com/embed/Qo30YxzBSsU" frameborder="0" allowfullscreen></iframe>
+    </div>
+    <div class="video-wrapper">
+        <iframe src="https://www.youtube.com/embed/kWorj5BBy9k" frameborder="0" allowfullscreen></iframe>
+    </div>
+</div>
+
+<div class="tutorial-section">
+    <h2>3. Inverse of a Matrix</h2>
+    <div class="video-wrapper">
+        <iframe src="https://www.youtube.com/embed/Fg7_mv3izR0" frameborder="0" allowfullscreen></iframe>
+    </div>
+    <div class="video-wrapper">
+        <iframe src="https://www.youtube.com/embed/Ot87qLTODdQ" frameborder="0" allowfullscreen></iframe>
+    </div>
+</div>
+
+<div class="tutorial-section">
+    <h2>4. Cramer's Rule</h2>
+    <div class="video-wrapper">
+        <iframe src="https://www.youtube.com/embed/RdLo-9jh2EM" frameborder="0" allowfullscreen></iframe>
+    </div>
+    <div class="video-wrapper">
+        <iframe src="https://www.youtube.com/embed/oXMPQ-6YnGA" frameborder="0" allowfullscreen></iframe>
+    </div>
+</div>
+
+<div class="tutorial-section">
+    <h2>5. REF & RREF (Row-Echelon Forms)</h2>
+    <div class="video-wrapper">
+        <iframe src="https://www.youtube.com/embed/1rBU0yIyQQ8?start=44" frameborder="0" allowfullscreen></iframe>
+    </div>
+</div>
+
+<p>🧠 *Tip:* Bookmark this page so you can revisit anytime and track your progress. Happy learning — keep the panda spirit! 🐼</p>

@@ -1,0 +1,238 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "🐼 Panda Math Home";
+}
+
+<style>
+    body {
+        background: linear-gradient(to bottom right, #ffffff, #e6f7e6);
+        font-family: 'Poppins', sans-serif;
+        margin: 0;
+        padding: 0;
+    }
+
+    .home-container {
+        text-align: center;
+        padding-top: 60px;
+    }
+
+    .panda-logo {
+        width: 180px;
+        height: 180px;
+        border-radius: 50%;
+        border: 5px solid #76b276;
+        background-color: white;
+        padding: 8px;
+        margin-bottom: 20px;
+        object-fit: cover;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+    }
+
+    h1 {
+        color: #2b6e2b;
+        font-weight: 800;
+        font-size: 2.3rem;
+        margin-bottom: 10px;
+    }
+
+    p.tagline {
+        font-size: 1.1rem;
+        color: #444;
+        font-style: italic;
+        margin-bottom: 30px;
+    }
+
+    .panda-btn {
+        background-color: #76b276;
+        color: white;
+        font-weight: bold;
+        font-size: 1.1rem;
+        padding: 14px 32px;
+        border-radius: 15px;
+        border: none;
+        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.15);
+        transition: 0.2s ease;
+        cursor: pointer;
+    }
+
+        .panda-btn:hover {
+            background-color: #5a9b5a;
+            transform: scale(1.05);
+        }
+
+    .fun-note {
+        margin-top: 30px;
+        color: #2b6e2b;
+        font-weight: 600;
+        font-size: 1rem;
+    }
+
+    /* 🎮 Game Styles */
+    #gameCanvas {
+        background-color: #ffffff;
+        border: 4px solid #000;
+        border-radius: 12px;
+        display: block;
+        margin: 30px auto;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    #score {
+        font-weight: 700;
+        color: #000;
+        font-size: 1.1rem;
+        margin-top: 10px;
+    }
+
+    #restart-btn {
+        display: none;
+        background-color: #000;
+        color: white;
+        font-weight: bold;
+        font-size: 1rem;
+        padding: 10px 25px;
+        border: none;
+        border-radius: 10px;
+        margin-top: 15px;
+        cursor: pointer;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        transition: 0.2s ease;
+    }
+
+        #restart-btn:hover {
+            background-color: #444;
+            transform: scale(1.05);
+        }
+</style>
+
+<div class="home-container">
+    <!-- Panda GIF inside circular frame -->
+    <img class="panda-logo"
+         src="https://i.pinimg.com/originals/cd/cd/bf/cdcdbf9dc201fbfbf768a4c090e37056.gif"
+         alt="Cute Panda GIF" />
+
+    <h1>Welcome to Panda Math 🐼</h1>
+    <p class="tagline">Where calculations are calm, cute, and clever.</p>
+
+    <a asp-page="/Determinant">
+        <button class="panda-btn">Go to Matrix Calculator 🧮</button>
+    </a>
+
+    <div class="fun-note">
+        Crunching numbers with bamboo-powered brains!
+    </div>
+
+    <p id="score">🎯 Score: 0</p>
+    <canvas id="gameCanvas" width="360" height="480"></canvas>
+    <button id="restart-btn">🔁 Restart Game</button>
+</div>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // 🐼 Local Panda and Bamboo images
+    const pandaImg = new Image();
+    pandaImg.src = "/images/pdd.png"; // local panda image (player)
+
+    const bambooImg = new Image();
+    bambooImg.src = "/images/ffff.png"; // local bamboo image (falling item)
+
+    let panda, bamboo, score, gameOver, leftPressed, rightPressed, speed;
+
+    function initGame() {
+        panda = { x: 155, y: 420, width: 50, height: 50 };
+        bamboo = { x: Math.random() * 310, y: 0, width: 35, height: 35 };
+        score = 0;
+        speed = 3;
+        gameOver = false;
+        leftPressed = false;
+        rightPressed = false;
+        document.getElementById("score").innerText = "🎯 Score: " + score;
+        document.getElementById("restart-btn").style.display = "none";
+        requestAnimationFrame(updateGame);
+    }
+
+    function drawPanda() {
+        ctx.drawImage(pandaImg, panda.x, panda.y, panda.width, panda.height);
+    }
+
+    function drawBamboo() {
+        ctx.drawImage(bambooImg, bamboo.x, bamboo.y, bamboo.width, bamboo.height);
+    }
+
+    function updateGame() {
+        if (gameOver) return;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Movement
+        if (leftPressed && panda.x > 0) panda.x -= 6;
+        if (rightPressed && panda.x < canvas.width - panda.width) panda.x += 6;
+
+        // Draw
+        drawPanda();
+        drawBamboo();
+
+        // Move bamboo down
+        bamboo.y += speed;
+
+        // Catch bamboo
+        if (
+            bamboo.y + bamboo.height >= panda.y &&
+            bamboo.x + bamboo.width >= panda.x &&
+            bamboo.x <= panda.x + panda.width
+        ) {
+            score++;
+            speed += 0.3; // increase difficulty
+            bamboo.y = 0;
+            bamboo.x = Math.random() * (canvas.width - bamboo.width);
+            document.getElementById("score").innerText = "🎯 Score: " + score;
+
+            // Little "catch" animation text
+            ctx.font = "bold 16px Poppins";
+            ctx.fillStyle = "#2b6e2b";
+            ctx.fillText("+1 🎋", panda.x + 10, panda.y - 10);
+        }
+
+        // Miss bamboo
+        if (bamboo.y > canvas.height) {
+            gameOver = true;
+            document.getElementById("restart-btn").style.display = "inline-block";
+            ctx.font = "bold 22px Poppins";
+            ctx.fillStyle = "#000";
+            ctx.fillText("🐼 Game Over!", 100, 230);
+            ctx.fillText("Score: " + score, 140, 260);
+            ctx.fillText("Press Restart 🔁", 90, 290);
+            return;
+        }
+
+        requestAnimationFrame(updateGame);
+    }
+
+    // Keyboard controls
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") leftPressed = true;
+        if (e.key === "ArrowRight") rightPressed = true;
+    });
+
+    document.addEventListener("keyup", (e) => {
+        if (e.key === "ArrowLeft") leftPressed = false;
+        if (e.key === "ArrowRight") rightPressed = false;
+    });
+
+    // Restart button
+    document.getElementById("restart-btn").addEventListener("click", initGame);
+
+    // Wait for images before starting
+    let imagesLoaded = 0;
+    const totalImages = 2;
+    function checkAllLoaded() {
+        imagesLoaded++;
+        if (imagesLoaded === totalImages) initGame();
+    }
+
+    pandaImg.onload = checkAllLoaded;
+    bambooImg.onload = checkAllLoaded;
+</script>
