@@ -76,6 +76,9 @@
 
     #matrix-container {
         margin-top: 20px;
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
     }
 
     .matrix-box {
@@ -116,6 +119,38 @@
         box-shadow: 0 6px 15px rgba(0,0,0,0.1);
         text-align: center;
     }
+
+    /* REVISED DIMENSION INPUT STYLES FOR MULTIPLICATION */
+    #multiplication-dimensions {
+        display: flex;
+        justify-content: space-around;
+        gap: 20px;
+        margin-top: 15px;
+        flex-wrap: wrap;
+    }
+
+    .matrix-dim-group {
+        border: 1px solid #cce8cc;
+        border-radius: 10px;
+        padding: 10px;
+        background-color: #f8fff8;
+        text-align: center;
+        flex-grow: 1;
+        min-width: 280px;
+    }
+
+        .matrix-dim-group label {
+            font-weight: 700;
+            color: #2b6e2b;
+            margin-bottom: 5px;
+        }
+
+    .dim-input-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+    }
 </style>
 
 <div class="page-header">
@@ -126,10 +161,32 @@
 
 <div class="form-card">
     <form method="post" asp-page-handler="Calculate" id="det-form">
-        <label>
+        <label id="matrix-size-n-label">
             Matrix size (n):
             <input type="number" id="size" name="Size" min="1" value="@Model.Size" />
         </label>
+
+        <div id="multiplication-dimensions" style="display:none;">
+
+            <div class="matrix-dim-group">
+                <label>Matrix A Dimensions (Rows x Columns):</label>
+                <div class="dim-input-row">
+                    <input type="number" id="rowsA" name="RowsA" min="1" value="2" style="width: 60px;" /> rows
+                    <span>x</span>
+                    <input type="number" id="colsA" name="ColsA" min="1" value="3" style="width: 60px;" /> columns
+                </div>
+            </div>
+
+            <div class="matrix-dim-group">
+                <label>Matrix B Dimensions (Rows x Columns):</label>
+                <div class="dim-input-row">
+                    <input type="number" id="rowsB" name="RowsB" min="1" value="3" style="width: 60px;" /> rows
+                    <span>x</span>
+                    <input type="number" id="colsB" name="ColsB" min="1" value="2" style="width: 60px;" /> columns
+                </div>
+            </div>
+
+        </div>
 
         <label>
             Operation:
@@ -215,89 +272,186 @@
 }
 
 <script>
-    document.getElementById('gen').addEventListener('click', function () {
-        const n = parseInt(document.getElementById('size').value);
-        const container = document.getElementById('matrix-container');
-        const operation = document.getElementById('operation').value;
+    const sizeInput = document.getElementById('size');
+    const operationSelect = document.getElementById('operation');
+    const multDimensionsDiv = document.getElementById('multiplication-dimensions');
+    const singleSizeLabel = document.getElementById('matrix-size-n-label');
+    const container = document.getElementById('matrix-container');
+
+    // --- 1. Operation Change Listener (Toggle Dimensions) ---
+    function toggleMatrixInputs() {
+        const operation = operationSelect.value;
+        const isMultiply = operation === 'Multiply';
+
+        singleSizeLabel.style.display = isMultiply ? 'none' : 'block';
+        multDimensionsDiv.style.display = isMultiply ? 'flex' : 'none';
+
         container.innerHTML = '';
+    }
 
-        if (!n || n <= 0) return;
+    operationSelect.addEventListener('change', toggleMatrixInputs);
+    toggleMatrixInputs();
 
-        function makeMatrixBox(title, rows, cols, includeB = false, showGuide = false) {
-            const box = document.createElement('div');
-            box.className = 'matrix-box';
-            const titleEl = document.createElement('h4');
-            titleEl.textContent = title;
-            titleEl.style.textAlign = 'center';
-            box.appendChild(titleEl);
+    // --- Helper function to create matrix boxes ---
+    function makeMatrixBox(title, rows, cols, isCramer = false) {
+        const box = document.createElement('div');
+        box.className = 'matrix-box';
+        const titleEl = document.createElement('h4');
+        titleEl.textContent = `${title} (${rows} x ${cols})`;
+        titleEl.style.textAlign = 'center';
+        box.appendChild(titleEl);
 
-            const table = document.createElement('table');
-            table.className = 'matrix-table';
+        const table = document.createElement('table');
+        table.className = 'matrix-table';
 
-            if (showGuide) {
-                const thead = document.createElement('thead');
-                const guideRow = document.createElement('tr');
-                for (let j = 0; j < cols; j++) {
-                    const th = document.createElement('th');
-                    th.textContent = `x${j + 1}`;
-                    guideRow.appendChild(th);
-                }
-                const thB = document.createElement('th');
-                thB.textContent = 'b';
-                guideRow.appendChild(thB);
-                thead.appendChild(guideRow);
-                table.appendChild(thead);
+        if (isCramer) {
+            const thead = document.createElement('thead');
+            const guideRow = document.createElement('tr');
+            const totalCols = cols + 1;
+            for (let j = 0; j < totalCols; j++) {
+                const th = document.createElement('th');
+                th.textContent = (j === cols) ? 'b' : `x${j + 1}`;
+                guideRow.appendChild(th);
             }
-
-            const tbody = document.createElement('tbody');
-            for (let i = 0; i < rows; i++) {
-                const tr = document.createElement('tr');
-                for (let j = 0; j < cols + (includeB ? 1 : 0); j++) {
-                    const td = document.createElement('td');
-                    const input = document.createElement('input');
-                    input.type = 'number';
-                    input.step = 'any';
-                    input.style.width = '60px';
-                    input.name = `${title}_${i}_${j}`;
-                    td.appendChild(input);
-                    tr.appendChild(td);
-                }
-                tbody.appendChild(tr);
-            }
-            table.appendChild(tbody);
-
-            box.appendChild(table);
-            return box;
+            thead.appendChild(guideRow);
+            table.appendChild(thead);
         }
 
-        if (operation === "CramersRule") {
-            container.appendChild(makeMatrixBox('CramerMatrix', n, n, true, true));
-        } else if (["Add", "Subtract", "Multiply"].includes(operation)) {
-            container.appendChild(makeMatrixBox('A', n, n));
-            container.appendChild(makeMatrixBox('B', n, n));
+        const tbody = document.createElement('tbody');
+        const totalCols = isCramer ? cols + 1 : cols;
+        const baseName = title.replace(' ', ''); // Matrix A -> MatrixA
+
+        for (let i = 0; i < rows; i++) {
+            const tr = document.createElement('tr');
+            for (let j = 0; j < totalCols; j++) {
+                const td = document.createElement('td');
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.step = 'any';
+                input.style.width = '60px';
+
+                // Naming convention for backend parsing
+                input.name = `${baseName}_${i}_${j}`;
+                td.appendChild(input);
+                tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        box.appendChild(table);
+        return box;
+    }
+
+    // --- 2. Updated Generate Matrices Logic ---
+    document.getElementById('gen').addEventListener('click', function () {
+        const operation = operationSelect.value;
+        container.innerHTML = '';
+
+        if (operation === "Multiply") {
+            const rowsA = parseInt(document.getElementById('rowsA').value) || 1;
+            const colsA = parseInt(document.getElementById('colsA').value) || 1;
+            const rowsB = parseInt(document.getElementById('rowsB').value) || 1;
+            const colsB = parseInt(document.getElementById('colsB').value) || 1;
+
+            if (rowsA < 1 || colsA < 1 || rowsB < 1 || colsB < 1) return;
+
+            container.appendChild(makeMatrixBox('Matrix A', rowsA, colsA));
+            container.appendChild(makeMatrixBox('Matrix B', rowsB, colsB));
+
         } else {
-            container.appendChild(makeMatrixBox('Matrix', n, n));
+            const n = parseInt(sizeInput.value);
+            if (!n || n <= 0) return;
+
+            if (operation === "Determinant" || operation === "Inverse") {
+                container.appendChild(makeMatrixBox('Matrix', n, n));
+            } else if (operation === "CramersRule") {
+                container.appendChild(makeMatrixBox('CramerMatrix', n, n, true));
+            } else if (["Add", "Subtract"].includes(operation)) {
+                container.appendChild(makeMatrixBox('Matrix A', n, n));
+                container.appendChild(makeMatrixBox('Matrix B', n, n));
+            }
         }
     });
 
-    document.getElementById('det-form').addEventListener('submit', function () {
-        const n = parseInt(document.getElementById('size').value);
-        const operation = document.getElementById('operation').value;
+    // --- 3. Updated Submit Logic ---
+    document.getElementById('det-form').addEventListener('submit', function (e) {
+        const operation = operationSelect.value;
         let matrixData = {};
+        const n = parseInt(sizeInput.value);
 
-        if (["Add", "Subtract", "Multiply"].includes(operation)) {
+        // --- MULTIPLICATION (Custom Dimensions) ---
+        if (operation === "Multiply") {
+            e.preventDefault();
+
+            const rowsA = parseInt(document.getElementById('rowsA').value);
+            const colsA = parseInt(document.getElementById('colsA').value);
+            const rowsB = parseInt(document.getElementById('rowsB').value);
+            const colsB = parseInt(document.getElementById('colsB').value);
+
+            if (colsA !== rowsB) {
+                alert(`Matrix Multiplication error: Columns of A (${colsA}) must equal Rows of B (${rowsB}). Please adjust the dimensions and regenerate matrices.`);
+                return;
+            }
+
+            const A = [], B = [];
+            for (let i = 0; i < rowsA; i++) {
+                const rowA = [];
+                for (let j = 0; j < colsA; j++) {
+                    rowA.push(parseFloat(document.querySelector(`input[name="MatrixA_${i}_${j}"]`)?.value) || 0);
+                }
+                A.push(rowA);
+            }
+
+            for (let i = 0; i < rowsB; i++) {
+                const rowB = [];
+                for (let j = 0; j < colsB; j++) {
+                    rowB.push(parseFloat(document.querySelector(`input[name="MatrixB_${i}_${j}"]`)?.value) || 0);
+                }
+                B.push(rowB);
+            }
+
+            matrixData = {
+                Operation: operation,
+                MatrixA: A,
+                MatrixB: B,
+                RowsA: rowsA,
+                ColsA: colsA,
+                RowsB: rowsB,
+                ColsB: colsB
+            };
+
+            document.getElementById('MatrixJson').value = JSON.stringify(matrixData);
+            this.submit();
+
+        }
+
+        // --- ADD/SUBTRACT (N x N) ---
+        else if (["Add", "Subtract"].includes(operation)) {
+            e.preventDefault();
+            if (n < 1) return;
+
             const A = [], B = [];
             for (let i = 0; i < n; i++) {
                 const rowA = [], rowB = [];
                 for (let j = 0; j < n; j++) {
-                    rowA.push(parseFloat(document.querySelector(`input[name="A_${i}_${j}"]`)?.value) || 0);
-                    rowB.push(parseFloat(document.querySelector(`input[name="B_${i}_${j}"]`)?.value) || 0);
+                    rowA.push(parseFloat(document.querySelector(`input[name="MatrixA_${i}_${j}"]`)?.value) || 0);
+                    rowB.push(parseFloat(document.querySelector(`input[name="MatrixB_${i}_${j}"]`)?.value) || 0);
                 }
                 A.push(rowA);
                 B.push(rowB);
             }
-            matrixData = { A, B };
-        } else if (operation === "CramersRule") {
+
+            matrixData = { Operation: operation, A, B };
+            document.getElementById('MatrixJson').value = JSON.stringify(matrixData);
+            this.submit();
+
+        }
+
+        // --- CRAMER'S RULE (N x N) ---
+        else if (operation === "CramersRule") {
+            e.preventDefault();
+            if (n < 1) return;
+
             const A = [], B = [];
             for (let i = 0; i < n; i++) {
                 const row = [];
@@ -307,8 +461,17 @@
                 A.push(row);
                 B.push(parseFloat(document.querySelector(`input[name="CramerMatrix_${i}_${n}"]`)?.value) || 0);
             }
-            matrixData = { A, B };
-        } else {
+            matrixData = { Operation: operation, A, B };
+            document.getElementById('MatrixJson').value = JSON.stringify(matrixData);
+            this.submit();
+
+        }
+
+        // --- DETERMINANT/INVERSE (N x N) ---
+        else {
+            e.preventDefault();
+            if (n < 1) return;
+
             const matrix = [];
             for (let i = 0; i < n; i++) {
                 const row = [];
@@ -317,9 +480,9 @@
                 }
                 matrix.push(row);
             }
-            matrixData = matrix;
+            matrixData = { Operation: operation, Matrix: matrix };
+            document.getElementById('MatrixJson').value = JSON.stringify(matrixData);
+            this.submit();
         }
-
-        document.getElementById('MatrixJson').value = JSON.stringify(matrixData);
     });
 </script>

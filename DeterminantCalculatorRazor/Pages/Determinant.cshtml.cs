@@ -1,9 +1,71 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace DeterminantCalculatorRazor.Pages
 {
+    // --- DATA STRUCTURE FOR MULTIPLICATION (FLEXIBLE DIMENSIONS) ---
+    public class MultiplicationData
+    {
+        [JsonPropertyName("Operation")]
+        public string Operation { get; set; } = "";
+
+        [JsonPropertyName("MatrixA")]
+        public List<List<double>>? MatrixA { get; set; }
+
+        [JsonPropertyName("MatrixB")]
+        public List<List<double>>? MatrixB { get; set; }
+
+        [JsonPropertyName("RowsA")]
+        public int RowsA { get; set; }
+
+        [JsonPropertyName("ColsA")]
+        public int ColsA { get; set; }
+
+        [JsonPropertyName("RowsB")]
+        public int RowsB { get; set; }
+
+        [JsonPropertyName("ColsB")]
+        public int ColsB { get; set; }
+    }
+
+    // --- DATA STRUCTURE FOR ADD/SUBTRACT (N x N) ---
+    public class NbyN_OpData
+    {
+        [JsonPropertyName("Operation")]
+        public string Operation { get; set; } = "";
+
+        [JsonPropertyName("A")]
+        public List<List<double>>? A { get; set; }
+
+        [JsonPropertyName("B")]
+        public List<List<double>>? B { get; set; }
+    }
+
+    // --- DATA STRUCTURE FOR CRAMER'S RULE (N x N) ---
+    public class CramersRuleData
+    {
+        [JsonPropertyName("Operation")]
+        public string Operation { get; set; } = "";
+
+        [JsonPropertyName("A")]
+        public List<List<double>>? A { get; set; }
+
+        [JsonPropertyName("B")]
+        public List<double>? B { get; set; }
+    }
+
+    // --- DATA STRUCTURE FOR DETERMINANT/INVERSE (N x N) ---
+    public class SingleMatrixData
+    {
+        [JsonPropertyName("Operation")]
+        public string Operation { get; set; } = "";
+
+        [JsonPropertyName("Matrix")]
+        public List<List<double>>? Matrix { get; set; }
+    }
+
     public class DeterminantModel : PageModel
     {
         [BindProperty] public int Size { get; set; } = 3;
@@ -21,6 +83,12 @@ namespace DeterminantCalculatorRazor.Pages
         public IActionResult OnPostCalculate()
         {
             if (string.IsNullOrEmpty(Operation)) Operation = "Determinant";
+            if (string.IsNullOrEmpty(MatrixJson))
+            {
+                ResultMessageHtml = "Error: No matrix data submitted.";
+                ResultSet = true;
+                return Page();
+            }
 
             try
             {
@@ -51,25 +119,37 @@ namespace DeterminantCalculatorRazor.Pages
             }
             catch (Exception ex)
             {
-                ResultMessageHtml = $"<strong>Error:</strong> {ex.Message}";
+                ResultMessageHtml = $"<strong>Error during calculation:</strong> {ex.Message}";
             }
 
             ResultSet = true;
             return Page();
         }
 
-        // ---------- OPERATIONS ----------
+        // ---------- OPERATIONS (N x N) ----------
 
         private void HandleDeterminant()
         {
-            var matrix = JsonSerializer.Deserialize<double[][]>(MatrixJson ?? "[]") ?? [];
-            Result = ComputeDeterminant(To2D(matrix));
+            var data = JsonSerializer.Deserialize<SingleMatrixData>(MatrixJson);
+            if (data == null || data.Matrix == null) throw new InvalidOperationException("Invalid input data for Determinant.");
+
+            Result = ComputeDeterminant(To2D_NbyN(data.Matrix));
         }
 
         private void HandleInverse()
         {
-            var matrix = JsonSerializer.Deserialize<double[][]>(MatrixJson ?? "[]") ?? [];
-            var m = To2D(matrix);
+            var data = JsonSerializer.Deserialize<SingleMatrixData>(MatrixJson);
+            if (data == null || data.Matrix == null) throw new InvalidOperationException("Invalid input data for Inverse.");
+
+            var m = To2D_NbyN(data.Matrix);
+
+            // Validation: Must be square
+            if (m.GetLength(0) != m.GetLength(1))
+            {
+                ResultMessageHtml = "<strong>Inverse operation requires a square matrix.</strong>";
+                return;
+            }
+
             double det = ComputeDeterminant(m);
             if (Math.Abs(det) < 1e-10)
             {
@@ -93,43 +173,37 @@ namespace DeterminantCalculatorRazor.Pages
 
         private void HandleAddSubtract(bool add)
         {
-            var payload = JsonSerializer.Deserialize<JsonElement>(MatrixJson ?? "{}");
-            var A = To2D(payload.GetProperty("A").Deserialize<double[][]>() ?? []);
-            var B = To2D(payload.GetProperty("B").Deserialize<double[][]>() ?? []);
-            int n = A.GetLength(0);
-            ResultMatrix = new double[n, n];
-            for (int i = 0; i < n; i++)
-                for (int j = 0; j < n; j++)
-                    ResultMatrix[i, j] = add ? A[i, j] + B[i, j] : A[i, j] - B[i, j];
-        }
+            var data = JsonSerializer.Deserialize<NbyN_OpData>(MatrixJson);
 
-        private void HandleMultiply()
-        {
-            var payload = JsonSerializer.Deserialize<JsonElement>(MatrixJson ?? "{}");
-            var A = To2D(payload.GetProperty("A").Deserialize<double[][]>() ?? []);
-            var B = To2D(payload.GetProperty("B").Deserialize<double[][]>() ?? []);
+            if (data == null || data.A == null || data.B == null) throw new InvalidOperationException("Invalid input data for Add/Subtract.");
 
+            var A = To2D_NbyN(data.A);
+            var B = To2D_NbyN(data.B);
+
+            // Addition/Subtraction requires N x N matrices of the same size
             int rowsA = A.GetLength(0), colsA = A.GetLength(1);
             int rowsB = B.GetLength(0), colsB = B.GetLength(1);
 
-            if (colsA != rowsB)
+            if (rowsA != rowsB || colsA != colsB)
             {
-                ResultMessageHtml = "<strong>Matrix multiplication not possible (A’s columns ≠ B’s rows)</strong>";
+                ResultMessageHtml = $"<strong>Matrix {data.Operation} not possible (matrices must be the same size).</strong>";
                 return;
             }
 
-            ResultMatrix = new double[rowsA, colsB];
+            ResultMatrix = new double[rowsA, colsA];
             for (int i = 0; i < rowsA; i++)
-                for (int j = 0; j < colsB; j++)
-                    for (int k = 0; k < colsA; k++)
-                        ResultMatrix[i, j] += A[i, k] * B[k, j];
+                for (int j = 0; j < colsA; j++)
+                    ResultMatrix[i, j] = add ? A[i, j] + B[i, j] : A[i, j] - B[i, j];
         }
 
         private void HandleCramersRule()
         {
-            var payload = JsonSerializer.Deserialize<JsonElement>(MatrixJson ?? "{}");
-            var A = To2D(payload.GetProperty("A").Deserialize<double[][]>() ?? []);
-            var B = payload.GetProperty("B").Deserialize<double[]>() ?? [];
+            var data = JsonSerializer.Deserialize<CramersRuleData>(MatrixJson);
+
+            if (data == null || data.A == null || data.B == null) throw new InvalidOperationException("Invalid input data for Cramer's Rule.");
+
+            var A = To2D_NbyN(data.A);
+            var B = data.B.ToArray();
 
             int n = A.GetLength(0);
             double detA = ComputeDeterminant(A);
@@ -160,17 +234,95 @@ namespace DeterminantCalculatorRazor.Pages
             ResultMessageHtml = html;
         }
 
+
+        // ---------- HANDLE MULTIPLY (FLEXIBLE DIMENSIONS) ----------
+        private void HandleMultiply()
+        {
+            var data = JsonSerializer.Deserialize<MultiplicationData>(MatrixJson);
+
+            if (data == null || data.MatrixA == null || data.MatrixB == null) throw new InvalidOperationException("Invalid input data for Multiply.");
+
+            // Use the dimensions supplied by JavaScript
+            int rowsA = data.RowsA;
+            int colsA = data.ColsA;
+            int rowsB = data.RowsB;
+            int colsB = data.ColsB;
+
+            // Convert List<List<double>> to double[,] using flexible To2D helper
+            var A = To2D_Flexible(data.MatrixA, rowsA, colsA);
+            var B = To2D_Flexible(data.MatrixB, rowsB, colsB);
+
+            // Core multiplication rule validation (ColsA must equal RowsB)
+            if (colsA != rowsB)
+            {
+                ResultMessageHtml = "<strong>Matrix multiplication not possible (A’s columns ≠ B’s rows)</strong>";
+                return;
+            }
+
+            // Result matrix size is RowsA x ColsB
+            ResultMatrix = new double[rowsA, colsB];
+
+            for (int i = 0; i < rowsA; i++) // Row of A
+                for (int j = 0; j < colsB; j++) // Column of B
+                {
+                    double sum = 0;
+                    for (int k = 0; k < colsA; k++) // Common dimension (ColsA or RowsB)
+                    {
+                        sum += A[i, k] * B[k, j];
+                    }
+                    ResultMatrix[i, j] = sum;
+                }
+        }
+        // -------------------------------------------------------------
+
+
         // ---------- HELPERS ----------
 
-        private static double[,] To2D(double[][] arr)
+        // Helper for N x N operations 
+        private static double[,] To2D_NbyN(List<List<double>> arr)
         {
-            int n = arr.Length, m = arr[0].Length;
-            var res = new double[n, m];
-            for (int i = 0; i < n; i++)
-                for (int j = 0; j < m; j++)
+            if (arr == null || arr.Count == 0 || arr[0].Count == 0) return new double[0, 0];
+
+            int rows = arr.Count;
+            int cols = arr[0].Count;
+            var res = new double[rows, cols];
+
+            for (int i = 0; i < rows; i++)
+            {
+                for (int j = 0; j < cols; j++)
+                {
                     res[i, j] = arr[i][j];
+                }
+            }
             return res;
         }
+
+        // Helper for Multiplication (Flexible dimensions)
+        private static double[,] To2D_Flexible(List<List<double>> arr, int rows, int cols)
+        {
+            if (arr == null) arr = new List<List<double>>();
+
+            var res = new double[rows, cols];
+
+            for (int i = 0; i < rows; i++)
+            {
+                if (i >= arr.Count) break;
+
+                for (int j = 0; j < cols; j++)
+                {
+                    if (j < arr[i].Count)
+                    {
+                        res[i, j] = arr[i][j];
+                    }
+                    else
+                    {
+                        res[i, j] = 0;
+                    }
+                }
+            }
+            return res;
+        }
+
 
         private static double[,] Minor(double[,] m, int row, int col)
         {
@@ -194,6 +346,9 @@ namespace DeterminantCalculatorRazor.Pages
         private static double ComputeDeterminant(double[,] m)
         {
             int n = m.GetLength(0);
+            if (n == 0) return 0;
+            if (n == 1) return m[0, 0];
+
             var mat = (double[,])m.Clone();
             double det = 1;
             for (int i = 0; i < n; i++)
@@ -222,4 +377,5 @@ namespace DeterminantCalculatorRazor.Pages
             return det;
         }
     }
-}
+} 
+//REVISED
